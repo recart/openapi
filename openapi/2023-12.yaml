@@ -913,6 +913,14 @@ paths:
         and result, and one entry per variant with the `evaluationStats`
         the winner was picked on next to the variant's lifetime totals. It
         ignores `dateFrom` and `dateTo`.
+
+        `segments-summary` returns one row per segment the campaign was sent
+        to, counting the recipients who were members of that segment when
+        the campaign reached them. A recipient in several segments counts in
+        each, so the rows add up to more than the campaign totals. It covers
+        the campaign's lifetime and ignores `dateFrom` and `dateTo`.
+        Campaigns sent before per-segment statistics were recorded return
+        `status: unavailable` with no rows.
       parameters:
         - name: id
           in: path
@@ -930,6 +938,7 @@ paths:
               - flow-summary
               - flow-items-summary
               - adaptive-flow-summary
+              - segments-summary
         - name: dateFrom
           in: query
           description: |
@@ -1092,6 +1101,38 @@ paths:
                                 spamRate: 0
                                 revenuePerRecipient: 0.95
                                 revenuePerMessage: 0.95
+                segments-summary:
+                  summary: name=segments-summary — one row per segment the campaign was sent to
+                  value:
+                    data:
+                      type: campaign-flow-views
+                      attributes:
+                        segments-summary:
+                          status: ready
+                          multiSegmentRecipients: 1250
+                          segments:
+                            - segmentId: 655637c97825e6ae655fe300
+                              name: VIP customers
+                              sent: 4200
+                              spent:
+                                USD: 37.8
+                              clicked: 310
+                              clickRate: 0.0738
+                              converted: 42
+                              sales:
+                                USD: 3150.4
+                              roi: 83.34
+                            - segmentId: 655637c97825e6ae655fe301
+                              name: Engaged 30 days
+                              sent: 9800
+                              spent:
+                                USD: 88.2
+                              clicked: 402
+                              clickRate: 0.041
+                              converted: 31
+                              sales:
+                                USD: 1984.1
+                              roi: 22.5
         4XX:
           $ref: '#/components/responses/HttpError'
         5XX:
@@ -4679,6 +4720,113 @@ components:
               allTimeStats:
                 description: The variant's lifetime totals at request time; recipients equals sent
                 $ref: '#/components/schemas/FlowStatistics'
+    SegmentsSummary:
+      type: object
+      description: |
+        One campaign's performance per segment it was sent to, over the
+        campaign's lifetime. Each row counts the recipients who were members
+        of that segment when the campaign reached them. A recipient in
+        several segments counts in each, so the rows add up to more than the
+        campaign totals; multiSegmentRecipients says how many recipients
+        that is. Amounts are keyed by the store currency's ISO 4217 code
+        only, and match the store-currency amounts of flow-summary. Rates
+        with a zero denominator are 0. Rows are ordered by sent, largest
+        first.
+      required:
+        - status
+        - multiSegmentRecipients
+        - segments
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+            - costPending
+            - unavailable
+          description: |
+            ready: the rows are final for the moment of the request.
+            costPending: message costs have not arrived yet, in the first
+            minutes of a send; spent and roi are null.
+            unavailable: the campaign was sent before per-segment statistics
+            were recorded; segments is empty.
+          example: ready
+        availableFrom:
+          type: string
+          format: date-time
+          description: |
+            The earliest send time with per-segment statistics. Present when
+            status is unavailable.
+          example: '2026-11-20T00:00:00.000Z'
+        multiSegmentRecipients:
+          type: integer
+          description: Recipients who were members of more than one of the segments, counted in each of their rows
+          example: 1250
+        segments:
+          type: array
+          description: |
+            One row per segment the campaign was sent to. Empty for a
+            campaign sent to all subscribers, and when status is
+            unavailable.
+          items:
+            $ref: '#/components/schemas/SegmentPerformance'
+    SegmentPerformance:
+      type: object
+      description: One segment's share of a campaign
+      required:
+        - segmentId
+        - name
+        - sent
+        - spent
+        - clicked
+        - clickRate
+        - converted
+        - sales
+        - roi
+      properties:
+        segmentId:
+          type: string
+          description: ID of the segment
+          example: 655637c97825e6ae655fe300
+        name:
+          type: string
+          description: Current name of the segment, empty when it could not be resolved (for example a deleted segment)
+          example: VIP customers
+        sent:
+          type: integer
+          description: Messages the campaign sent to members of the segment
+          example: 4200
+        spent:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: number
+          description: SMS and MMS cost, keyed by the store currency; null while status is costPending
+          example:
+            USD: 37.8
+        clicked:
+          type: integer
+          description: Messages to members of the segment that were clicked
+          example: 310
+        clickRate:
+          type: number
+          description: clicked / sent
+          example: 0.0738
+        converted:
+          type: integer
+          description: Attributed orders from recipients in the segment
+          example: 42
+        sales:
+          type: object
+          additionalProperties:
+            type: number
+          description: Attributed order value, keyed by the store currency
+          example:
+            USD: 3150.4
+        roi:
+          type: number
+          nullable: true
+          description: sales / spent in the store currency; null while status is costPending
+          example: 83.34
     FlowStatistics:
       type: object
       description: |
@@ -4915,6 +5063,9 @@ components:
             adaptive-flow-summary:
               description: The campaign's adaptive test with per-variant evaluation and lifetime statistics (adaptive campaigns only)
               $ref: '#/components/schemas/AdaptiveFlowSummary'
+            segments-summary:
+              description: The campaign's performance per segment it was sent to
+              $ref: '#/components/schemas/SegmentsSummary'
     DiscountAttributes:
       type: object
       required:

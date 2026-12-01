@@ -33,6 +33,11 @@ Each entry is also published as a scope-tagged [GitHub Release](https://github.c
 
 ## REST API
 
+### [2023-12.22] - 2026-12-01
+
+#### Added
+- `GET /campaign-flows/{id}/views/segments-summary`: a campaign's performance per segment it was sent to. One row per segment with `sent`, `spent`, `clicked`, `clickRate`, `converted`, `sales` and `roi`, counting the recipients who were members of the segment when the campaign reached them, plus `multiSegmentRecipients`. A recipient in several segments counts in each row. `status` is `ready`, `costPending` (costs not in yet; `spent` and `roi` are null) or `unavailable` (sent before per-segment statistics were recorded, with `availableFrom`). Amounts are keyed by the store currency only. Ignores `dateFrom` and `dateTo`.
+
 ### [2023-12.21] - 2026-10-29
 
 #### Added
