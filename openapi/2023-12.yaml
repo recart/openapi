@@ -4796,8 +4796,9 @@ components:
           description: Messages the campaign sent to members of the segment
           example: 4200
         spent:
-          type: object
-          nullable: true
+          type:
+            - object
+            - 'null'
           additionalProperties:
             type: number
           description: SMS and MMS cost, keyed by the store currency; null while status is costPending
@@ -4823,8 +4824,9 @@ components:
           example:
             USD: 3150.4
         roi:
-          type: number
-          nullable: true
+          type:
+            - number
+            - 'null'
           description: sales / spent in the store currency; null while status is costPending
           example: 83.34
     FlowStatistics:
