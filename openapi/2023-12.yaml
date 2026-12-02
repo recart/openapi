@@ -900,9 +900,11 @@ paths:
       security:
         - ApiKeyAuth: []
       description: |
-        One statistics view of a campaign, addressed by campaign id — the
-        same two views as `/automated-flows/{id}/views/{name}`. When the
-        date range is omitted it covers the campaign's lifetime — a
+        One statistics view of a campaign, addressed by campaign id.
+        `flow-summary` and `flow-items-summary` are the same views as on
+        `/automated-flows/{id}/views/{name}`; `adaptive-flow-summary` and
+        `segments-summary` exist only for campaigns. When the date range is
+        omitted it covers the campaign's lifetime — a
         campaign's revenue keeps arriving for days after the send. The id
         of an automated flow returns 404 — use
         `/automated-flows/{id}/views/{name}` instead.
@@ -925,8 +927,9 @@ paths:
         each, so the rows add up to more than the campaign totals. It covers
         the campaign's lifetime and ignores `dateFrom` and `dateTo`.
         Campaigns sent before per-segment statistics were recorded return
-        `status: unavailable` with no rows. A draft or scheduled campaign
-        returns 404.
+        `status: unavailable` with no rows. A campaign that has not started
+        sending — a draft, a scheduled campaign, or one cancelled before it
+        sent — returns 404.
       parameters:
         - name: id
           in: path
@@ -1118,17 +1121,6 @@ paths:
                           status: ready
                           multiSegmentRecipients: 1250
                           segments:
-                            - segmentId: 655637c97825e6ae655fe300
-                              name: VIP customers
-                              sent: 4200
-                              spent:
-                                USD: 37.8
-                              clicked: 310
-                              clickRate: 0.0738
-                              converted: 42
-                              sales:
-                                USD: 3150.4
-                              roi: 83.34
                             - segmentId: 655637c97825e6ae655fe301
                               name: Engaged 30 days
                               sent: 9800
@@ -1140,6 +1132,17 @@ paths:
                               sales:
                                 USD: 1984.1
                               roi: 22.5
+                            - segmentId: 655637c97825e6ae655fe300
+                              name: VIP customers
+                              sent: 4200
+                              spent:
+                                USD: 37.8
+                              clicked: 310
+                              clickRate: 0.0738
+                              converted: 42
+                              sales:
+                                USD: 3150.4
+                              roi: 83.34
         4XX:
           $ref: '#/components/responses/HttpError'
         5XX:
@@ -4772,7 +4775,7 @@ components:
           format: date-time
           description: |
             The earliest send time with per-segment statistics. Present when
-            status is unavailable.
+            status is unavailable and a start date is set.
           example: '2026-11-20T00:00:00.000Z'
         multiSegmentRecipients:
           type: integer
@@ -4781,9 +4784,9 @@ components:
         segments:
           type: array
           description: |
-            One row per segment the campaign was sent to. Empty for a
-            campaign sent to all subscribers, and when status is
-            unavailable.
+            One row per segment the campaign was sent to. A segment that
+            reached no recipients has no row. Empty for a campaign sent to
+            all subscribers, and when status is unavailable.
           items:
             $ref: '#/components/schemas/SegmentPerformance'
     SegmentPerformance:
