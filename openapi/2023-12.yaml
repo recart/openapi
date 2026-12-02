@@ -925,7 +925,8 @@ paths:
         each, so the rows add up to more than the campaign totals. It covers
         the campaign's lifetime and ignores `dateFrom` and `dateTo`.
         Campaigns sent before per-segment statistics were recorded return
-        `status: unavailable` with no rows.
+        `status: unavailable` with no rows. A draft or scheduled campaign
+        returns 404.
       parameters:
         - name: id
           in: path
@@ -4761,8 +4762,8 @@ components:
             - unavailable
           description: |
             ready: the rows are final for the moment of the request.
-            costPending: message costs have not arrived yet, in the first
-            minutes of a send; spent and roi are null.
+            costPending: the campaign has no message cost yet, usually in the
+            first minutes of a send; spent and roi are null.
             unavailable: the campaign was sent before per-segment statistics
             were recorded; segments is empty.
           example: ready
