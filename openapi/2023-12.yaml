@@ -902,8 +902,8 @@ paths:
       description: |
         One statistics view of a campaign, addressed by campaign id.
         `flow-summary` and `flow-items-summary` are the same views as on
-        `/automated-flows/{id}/views/{name}`; `adaptive-flow-summary` and
-        `segments-summary` exist only for campaigns. When the date range is
+        `/automated-flows/{id}/views/{name}`; `adaptive-flow-summary`,
+        `segments-summary` and `hourly-summary` exist only for campaigns. When the date range is
         omitted it covers the campaign's lifetime — a
         campaign's revenue keeps arriving for days after the send. The id
         of an automated flow returns 404 — use
@@ -930,6 +930,17 @@ paths:
         `status: unavailable` with no rows. A campaign that has not started
         sending — a draft, a scheduled campaign, or one cancelled before it
         sent — returns 404.
+
+        `hourly-summary` returns the campaign's clicks and revenue for each
+        hour of the first 48 hours after its first message was sent. Hours
+        that have not started yet have no row, so a campaign sent less than
+        48 hours ago returns fewer rows and its last row is still growing.
+        The rows are not the campaign's totals: clicks and revenue that
+        arrive after the first 48 hours are in no row. Use `flow-summary`
+        for totals and do not compare the sum of the rows with it. It
+        ignores `dateFrom` and `dateTo`. Campaigns sent before hourly
+        statistics were recorded return `status: unavailable` with no rows.
+        A campaign that has not started sending returns 404.
       parameters:
         - name: id
           in: path
@@ -948,6 +959,7 @@ paths:
               - flow-items-summary
               - adaptive-flow-summary
               - segments-summary
+              - hourly-summary
         - name: dateFrom
           in: query
           description: |
@@ -1143,6 +1155,35 @@ paths:
                               sales:
                                 USD: 3150.4
                               roi: 83.34
+                hourly-summary:
+                  summary: name=hourly-summary — clicks and revenue per hour after the first send
+                  value:
+                    data:
+                      type: campaign-flow-views
+                      attributes:
+                        hourly-summary:
+                          status: ready
+                          firstSends:
+                            - flowItemId: 655637c97825e6ae655fe310
+                              firstSentAt: '2026-12-01T15:00:00.000Z'
+                          halfOfClicksAfterMinutes: 53
+                          halfOfSalesAfterMinutes: 104
+                          hours:
+                            - hour: 0
+                              startsAt: '2026-12-01T15:00:00.000Z'
+                              clicked: 400
+                              sales:
+                                USD: 1000
+                            - hour: 1
+                              startsAt: '2026-12-01T16:00:00.000Z'
+                              clicked: 200
+                              sales:
+                                USD: 3000
+                            - hour: 2
+                              startsAt: '2026-12-01T17:00:00.000Z'
+                              clicked: 100
+                              sales:
+                                USD: 2000
         4XX:
           $ref: '#/components/responses/HttpError'
         5XX:
@@ -4849,6 +4890,118 @@ components:
             - 'null'
           description: sales / spent in the store currency; null while status is costPending
           example: 83.34
+    HourlySummary:
+      type: object
+      description: |
+        One campaign's clicks and revenue for each hour of the first 48
+        hours after its first message was sent. Hours are counted from that
+        first send, not from midnight, and every time is in UTC. The rows
+        are not the campaign's totals: clicks and revenue that arrive after
+        the first 48 hours are in no row, and the rows are counted from
+        different data than flow-summary, so their sum can differ from it.
+        Amounts are keyed by the store currency's ISO 4217 code only.
+      required:
+        - status
+        - firstSends
+        - halfOfClicksAfterMinutes
+        - halfOfSalesAfterMinutes
+        - hours
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+            - unavailable
+          description: |
+            ready: the rows are final for the moment of the request.
+            unavailable: the campaign was sent before hourly statistics were
+            recorded; firstSends and hours are empty.
+          example: ready
+        availableFrom:
+          type: string
+          format: date-time
+          description: |
+            The earliest send time with hourly statistics. Present when
+            status is unavailable and a start date is set.
+          example: '2026-11-20T00:00:00.000Z'
+        firstSends:
+          type: array
+          description: |
+            The time each message of the campaign was first sent, earliest
+            first. The first entry is the start of hour 0. Later entries
+            are follow-up messages, the variants of a test, or the winner
+            of an adaptive test.
+          items:
+            $ref: '#/components/schemas/HourlySummaryFirstSend'
+        halfOfClicksAfterMinutes:
+          type:
+            - integer
+            - 'null'
+          description: |
+            Minutes after the first send by which half of the campaign's
+            clicks so far had arrived; null when it has no clicks
+          example: 53
+        halfOfSalesAfterMinutes:
+          type:
+            - integer
+            - 'null'
+          description: |
+            Minutes after the first send by which half of the campaign's
+            revenue so far had arrived; null when it has no revenue
+          example: 104
+        hours:
+          type: array
+          description: |
+            One row per hour that has started, in order, at most 48. The
+            last row of a campaign sent less than 48 hours ago is the
+            current hour and is still growing.
+          items:
+            $ref: '#/components/schemas/HourlySummaryHour'
+    HourlySummaryFirstSend:
+      type: object
+      description: The first send of one message of a campaign
+      required:
+        - flowItemId
+        - firstSentAt
+      properties:
+        flowItemId:
+          type: string
+          description: ID of the message, as in flow-items-summary
+          example: 655637c97825e6ae655fe310
+        firstSentAt:
+          type: string
+          format: date-time
+          description: When the message was first sent, in UTC
+          example: '2026-12-01T15:00:00.000Z'
+    HourlySummaryHour:
+      type: object
+      description: One hour of a campaign after its first send
+      required:
+        - hour
+        - startsAt
+        - clicked
+        - sales
+      properties:
+        hour:
+          type: integer
+          description: Hours since the first send, starting at 0
+          example: 0
+        startsAt:
+          type: string
+          format: date-time
+          description: When the hour starts, in UTC; it ends 60 minutes later
+          example: '2026-12-01T15:00:00.000Z'
+        clicked:
+          type: integer
+          description: Messages of the campaign that were first clicked in the hour
+          example: 400
+        sales:
+          type: object
+          additionalProperties:
+            type: number
+          description: Attributed order value of the orders placed in the hour, keyed by the store currency
+          example:
+            USD: 1000
     FlowStatistics:
       type: object
       description: |
@@ -5093,6 +5246,9 @@ components:
             segments-summary:
               description: The campaign's performance per segment it was sent to
               $ref: '#/components/schemas/SegmentsSummary'
+            hourly-summary:
+              description: The campaign's clicks and revenue per hour in the first 48 hours after its first send
+              $ref: '#/components/schemas/HourlySummary'
     DiscountAttributes:
       type: object
       required:

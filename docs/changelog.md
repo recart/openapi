@@ -33,6 +33,11 @@ Each entry is also published as a scope-tagged [GitHub Release](https://github.c
 
 ## REST API
 
+### [2023-12.24] - 2026-12-07
+
+#### Added
+- `GET /campaign-flows/{id}/views/hourly-summary`: a campaign's clicks and revenue for each hour of the first 48 hours after its first message was sent. One row per started hour with `hour`, `startsAt` (UTC), `clicked` and `sales`, plus `firstSends` (when each message was first sent) and `halfOfClicksAfterMinutes` / `halfOfSalesAfterMinutes`. The rows are not campaign totals; `flow-summary` stays the source for those. `status` is `ready` or `unavailable` (sent before hourly statistics were recorded, with `availableFrom`). Amounts are keyed by the store currency only. Ignores `dateFrom` and `dateTo`.
+
 ### [2023-12.23] - 2026-12-02
 
 #### Added
