@@ -7615,10 +7615,6 @@ components:
               type: string
               description: 'Status of the message. It can be processing, sent or error'
               example: sent
-            body:
-              type: string
-              description: Content of the message
-              example: Hey there! Your order is on the way.
             sentAt:
               type: string
               description: UTC Date and time in ISO 8601 format
