@@ -1771,6 +1771,170 @@ paths:
           $ref: '#/components/responses/HttpError'
         5XX:
           $ref: '#/components/responses/HttpError'
+  '/discount-codes/{code}/rules':
+    get:
+      summary: Retrieve the rules of a discount code
+      tags:
+        - Discount
+      operationId: getDiscountCodeRules
+      security:
+        - ApiKeyAuth: []
+      description: |
+        What a discount code gives, and every condition on it that can make
+        checkout refuse it, read from the store's discounts in Shopify.
+        Works for any code the store has in Shopify, including codes not
+        made in Recart.
+
+        The lookup ignores letter case and spaces around the code. A code
+        the store does not have returns `200` with `found: false`, never
+        `404`.
+
+        refusalConditions lists the conditions that can make checkout
+        refuse the code. Which one did depends on the shopper's cart and
+        account, which this route does not see.
+
+        Customers are never listed: a code for specific customers only
+        says that it is one.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: The discount code, URL-encoded
+          schema:
+            type: string
+          example: SUMMER20
+      responses:
+        '200':
+          description: |
+            Ok. `data` holds the code's rules, or `found: false` when the
+            store has no such code.
+          content:
+            application/vnd.api+json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/DiscountCodeRules'
+                      - title: Not found
+                        type: object
+                        required:
+                          - found
+                        properties:
+                          found:
+                            type: boolean
+                            enum:
+                              - false
+              examples:
+                found:
+                  summary: GET /discount-codes/summer20/rules
+                  value:
+                    data:
+                      found: true
+                      code: SUMMER20
+                      title: Summer 20%
+                      summary: 20% off Candles
+                      kind: AMOUNT_OFF
+                      status: ACTIVE
+                      startsAt: '2026-06-01T00:00:00.000Z'
+                      endsAt: '2026-08-31T23:59:59.000Z'
+                      value:
+                        type: PERCENTAGE
+                        percentage: 20
+                      appliesTo:
+                        type: COLLECTIONS
+                        collections:
+                          - id: gid://shopify/Collection/1234567890
+                            title: Candles
+                        truncated: false
+                      appliesOnOneTimePurchase: true
+                      appliesOnSubscription: true
+                      customerEligibility:
+                        type: ALL
+                      oncePerCustomer: true
+                      minimum:
+                        type: SUBTOTAL
+                        amount: '50.0'
+                        currencyCode: USD
+                      combinesWith:
+                        orderDiscounts: false
+                        productDiscounts: false
+                        shippingDiscounts: true
+                      usage:
+                        used: 312
+                        limit: null
+                      refusalConditions:
+                        - ONCE_PER_CUSTOMER
+                        - MINIMUM
+                        - SOME_ITEMS_ONLY
+                        - NO_COMBINING_WITH_PRODUCT_DISCOUNTS
+                        - NO_COMBINING_WITH_ORDER_DISCOUNTS
+                app-discount:
+                  summary: GET /discount-codes/BUNDLE3/rules, a discount made by a Shopify app
+                  value:
+                    data:
+                      found: true
+                      code: BUNDLE3
+                      title: Bundle builder
+                      summary: null
+                      kind: APP
+                      status: ACTIVE
+                      startsAt: '2026-05-01T00:00:00.000Z'
+                      endsAt: null
+                      value: null
+                      appliesTo: null
+                      appliesOnOneTimePurchase: null
+                      appliesOnSubscription: null
+                      customerEligibility:
+                        type: ALL
+                      oncePerCustomer: false
+                      minimum: null
+                      combinesWith:
+                        orderDiscounts: false
+                        productDiscounts: true
+                        shippingDiscounts: true
+                      usage:
+                        used: 41
+                        limit: null
+                      refusalConditions:
+                        - NO_COMBINING_WITH_ORDER_DISCOUNTS
+                        - RULES_UNREADABLE
+                not-found:
+                  summary: GET /discount-codes/SUMER20/rules
+                  value:
+                    data:
+                      found: false
+        '400':
+          description: |
+            `ERR_BAD_REQUEST` — the code is blank, or is `.` or `..`, which
+            cannot be looked up.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/HttpErrorBody'
+        '401':
+          description: '`ERR_UNAUTHORIZED` — the API key is missing.'
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/HttpErrorBody'
+        '503':
+          description: |
+            `ERR_SERVICE_UNAVAILABLE` — the store's discount codes cannot be
+            read from Shopify, for example because the store's Shopify
+            connection is missing, needs to be renewed, or has no access to
+            discounts. The response says nothing about whether the code
+            exists.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/HttpErrorBody'
+        4XX:
+          $ref: '#/components/responses/HttpError'
+        5XX:
+          $ref: '#/components/responses/HttpError'
   /segments:
     get:
       summary: Retrieve list of segments
@@ -5784,6 +5948,359 @@ components:
               type: string
               format: date-time
               description: The draft is deleted after this time
+    DiscountCodeRules:
+      type: object
+      description: A discount code the store has in Shopify, what it gives, and what can make checkout refuse it
+      required:
+        - found
+        - code
+        - title
+        - summary
+        - kind
+        - status
+        - startsAt
+        - endsAt
+        - value
+        - appliesTo
+        - appliesOnOneTimePurchase
+        - appliesOnSubscription
+        - customerEligibility
+        - oncePerCustomer
+        - minimum
+        - combinesWith
+        - usage
+        - refusalConditions
+      properties:
+        found:
+          type: boolean
+          enum:
+            - true
+        code:
+          type: string
+          description: The code as Shopify stores it; its letter case can differ from the code asked for
+          example: SUMMER20
+        title:
+          type: string
+          description: The discount's title in Shopify
+          example: Summer 20%
+        summary:
+          type:
+            - string
+            - 'null'
+          description: Shopify's own summary of the discount; null for an app discount
+          example: 20% off Candles
+        kind:
+          type: string
+          description: |
+            `AMOUNT_OFF` — a percentage or a fixed amount off.
+
+            `BUY_X_GET_Y` — buy some items, get others discounted or free.
+
+            `FREE_SHIPPING` — free shipping.
+
+            `APP` — made by a Shopify app; Shopify does not expose its rules.
+          enum:
+            - AMOUNT_OFF
+            - BUY_X_GET_Y
+            - FREE_SHIPPING
+            - APP
+        status:
+          type: string
+          description: '`SCHEDULED`: the code cannot be used before startsAt'
+          enum:
+            - ACTIVE
+            - EXPIRED
+            - SCHEDULED
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: null = no end date
+        value:
+          description: What the code takes off; null for Buy X Get Y, free shipping and app discounts
+          oneOf:
+            - title: Percentage
+              type: object
+              required:
+                - type
+                - percentage
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - PERCENTAGE
+                percentage:
+                  type: number
+                  description: Whole percent; 20 means 20% off
+                  example: 20
+            - title: Fixed amount
+              type: object
+              required:
+                - type
+                - amount
+                - currencyCode
+                - appliesOnEachItem
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - FIXED_AMOUNT
+                amount:
+                  type: string
+                  description: Decimal amount, as Shopify sends it
+                  example: '10.0'
+                currencyCode:
+                  type: string
+                  example: USD
+                appliesOnEachItem:
+                  type: boolean
+                  description: 'true: the amount comes off each eligible item. false: it comes off once, split across the eligible items'
+            - type: 'null'
+        appliesTo:
+          description: The items the code applies to; null for free shipping and app discounts
+          oneOf:
+            - title: All items
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - ALL
+            - title: Some products
+              type: object
+              required:
+                - type
+                - products
+                - truncated
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - PRODUCTS
+                products:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - title
+                    properties:
+                      id:
+                        type: string
+                        example: gid://shopify/Product/1234567890
+                      title:
+                        type: string
+                truncated:
+                  type: boolean
+                  description: true when the read limit of 250 was reached, so the list can be incomplete
+            - title: Some collections
+              type: object
+              required:
+                - type
+                - collections
+                - truncated
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - COLLECTIONS
+                collections:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - title
+                    properties:
+                      id:
+                        type: string
+                        example: gid://shopify/Collection/1234567890
+                      title:
+                        type: string
+                truncated:
+                  type: boolean
+                  description: true when the read limit of 250 was reached, so the list can be incomplete
+            - type: 'null'
+        appliesOnOneTimePurchase:
+          type:
+            - boolean
+            - 'null'
+          description: Whether the code applies to one-time purchases; null when Shopify has no such setting for this discount
+        appliesOnSubscription:
+          type:
+            - boolean
+            - 'null'
+          description: Whether the code applies to subscription purchases; null when Shopify has no such setting for this discount
+        customerEligibility:
+          description: Who can use the code. Customers are never listed.
+          oneOf:
+            - title: All customers
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - ALL
+            - title: Customer segments
+              type: object
+              required:
+                - type
+                - segments
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - SEGMENTS
+                segments:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - name
+                    properties:
+                      name:
+                        type: string
+                        example: VIP customers
+            - title: Specific customers
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - SPECIFIC_CUSTOMERS
+        oncePerCustomer:
+          type: boolean
+          description: Each customer can use the code once
+        minimum:
+          description: What the order must reach for the code to apply; null = no minimum
+          oneOf:
+            - title: Minimum subtotal
+              type: object
+              required:
+                - type
+                - amount
+                - currencyCode
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - SUBTOTAL
+                amount:
+                  type: string
+                  description: Decimal amount, as Shopify sends it
+                  example: '50.0'
+                currencyCode:
+                  type: string
+                  example: USD
+            - title: Minimum quantity
+              type: object
+              required:
+                - type
+                - quantity
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - QUANTITY
+                quantity:
+                  type: integer
+                  description: Minimum number of items
+                  example: 2
+            - type: 'null'
+        combinesWith:
+          type: object
+          description: Whether the code can be used together with other discounts of each class
+          required:
+            - orderDiscounts
+            - productDiscounts
+            - shippingDiscounts
+          properties:
+            orderDiscounts:
+              type: boolean
+            productDiscounts:
+              type: boolean
+            shippingDiscounts:
+              type: boolean
+        usage:
+          type: object
+          required:
+            - used
+            - limit
+          properties:
+            used:
+              type:
+                - integer
+                - 'null'
+              description: |
+                How many times the code has been used, as counted by Shopify,
+                which updates the count with a delay. null when the discount
+                holds many codes and this code's own count cannot be read;
+                `USAGE_LIMIT_REACHED` is then never listed.
+              example: 312
+            limit:
+              type:
+                - integer
+                - 'null'
+              description: Total uses allowed; null = no limit
+        refusalConditions:
+          type: array
+          description: |
+            Every condition on this code that can make checkout refuse it.
+            Which one did depends on the shopper's cart and account. Empty
+            when no condition applies.
+          items:
+            $ref: '#/components/schemas/DiscountCodeRefusalCondition'
+    DiscountCodeRefusalCondition:
+      type: string
+      description: |
+        `NOT_STARTED` — status is `SCHEDULED`; the code cannot be used before startsAt.
+
+        `EXPIRED` — status is `EXPIRED`.
+
+        `USAGE_LIMIT_REACHED` — usage.used has reached usage.limit.
+
+        `ONCE_PER_CUSTOMER` — each customer can use the code once.
+
+        `CUSTOMER_ELIGIBILITY` — only some customers can use the code (customerEligibility is not `ALL`).
+
+        `MINIMUM` — the order must reach the minimum.
+
+        `SOME_ITEMS_ONLY` — the code applies only to the products or collections in appliesTo.
+
+        `ONE_TIME_PURCHASE_ONLY` — the code does not apply to subscription purchases.
+
+        `SUBSCRIPTION_ONLY` — the code applies only to subscription purchases.
+
+        `NO_COMBINING_WITH_PRODUCT_DISCOUNTS`, `NO_COMBINING_WITH_ORDER_DISCOUNTS`,
+        `NO_COMBINING_WITH_SHIPPING_DISCOUNTS` — the code cannot be used together
+        with another discount of that class.
+
+        `RULES_UNREADABLE` — an app discount: Shopify does not expose its rules,
+        so conditions not listed here can apply.
+      enum:
+        - NOT_STARTED
+        - EXPIRED
+        - USAGE_LIMIT_REACHED
+        - ONCE_PER_CUSTOMER
+        - CUSTOMER_ELIGIBILITY
+        - MINIMUM
+        - SOME_ITEMS_ONLY
+        - ONE_TIME_PURCHASE_ONLY
+        - SUBSCRIPTION_ONLY
+        - NO_COMBINING_WITH_PRODUCT_DISCOUNTS
+        - NO_COMBINING_WITH_ORDER_DISCOUNTS
+        - NO_COMBINING_WITH_SHIPPING_DISCOUNTS
+        - RULES_UNREADABLE
     Segment:
       type:
         - object

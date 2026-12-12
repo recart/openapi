@@ -33,6 +33,11 @@ Each entry is also published as a scope-tagged [GitHub Release](https://github.c
 
 ## REST API
 
+### [2023-12.24] - 2026-12-12
+
+#### Added
+- `GET /discount-codes/{code}/rules`: what a discount code gives and every condition on it that can make checkout refuse it (`refusalConditions`), read from the store's discounts in Shopify. Works for any code the store has in Shopify, including codes not made in Recart. The lookup ignores letter case. A code the store does not have returns `200` with `found: false`. Returns 503 `ERR_SERVICE_UNAVAILABLE` when the store's discount codes cannot be read from Shopify.
+
 ### [2023-12.23] - 2026-12-02
 
 #### Added
