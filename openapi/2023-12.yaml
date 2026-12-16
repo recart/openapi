@@ -903,10 +903,10 @@ paths:
         One statistics view of a campaign, addressed by campaign id.
         `flow-summary` and `flow-items-summary` are the same views as on
         `/automated-flows/{id}/views/{name}`; `adaptive-flow-summary`,
-        `segments-summary` and `hourly-summary` exist only for campaigns. When the date range is
-        omitted it covers the campaign's lifetime — a
-        campaign's revenue keeps arriving for days after the send. The id
-        of an automated flow returns 404 — use
+        `segments-summary` and `hourly-summary` exist only for campaigns.
+        When the date range is omitted it covers the campaign's lifetime —
+        a campaign's revenue keeps arriving for days after the send. The
+        id of an automated flow returns 404 — use
         `/automated-flows/{id}/views/{name}` instead.
 
         `flow-summary` returns the campaign's totals for the range.
@@ -1156,7 +1156,7 @@ paths:
                                 USD: 3150.4
                               roi: 83.34
                 hourly-summary:
-                  summary: name=hourly-summary — clicks and revenue per hour after the first send
+                  summary: name=hourly-summary — clicks and revenue per hour, for a campaign sent 2 hours ago (older campaigns return up to 48 rows)
                   value:
                     data:
                       type: campaign-flow-views
@@ -4938,16 +4938,24 @@ components:
             - integer
             - 'null'
           description: |
-            Minutes after the first send by which half of the campaign's
-            clicks so far had arrived; null when it has no clicks
+            Minutes after the first send by which half of all the
+            campaign's clicks at the time of the request had arrived. It
+            counts every click, including those after the first 48 hours
+            that are in no row of `hours`, so it can be more than 2880.
+            Null when the campaign has no clicks and when status is
+            unavailable.
           example: 53
         halfOfSalesAfterMinutes:
           type:
             - integer
             - 'null'
           description: |
-            Minutes after the first send by which half of the campaign's
-            revenue so far had arrived; null when it has no revenue
+            Minutes after the first send by which half of all the
+            campaign's revenue at the time of the request had arrived. It
+            counts every order, including those after the first 48 hours
+            that are in no row of `hours`, so it can be more than 2880.
+            Null when the campaign has no revenue and when status is
+            unavailable.
           example: 104
         hours:
           type: array
@@ -4955,6 +4963,7 @@ components:
             One row per hour that has started, in order, at most 48. The
             last row of a campaign sent less than 48 hours ago is the
             current hour and is still growing.
+          maxItems: 48
           items:
             $ref: '#/components/schemas/HourlySummaryHour'
     HourlySummaryFirstSend:
@@ -4999,7 +5008,11 @@ components:
           type: object
           additionalProperties:
             type: number
-          description: Attributed order value of the orders placed in the hour, keyed by the store currency
+          minProperties: 1
+          description: |
+            Attributed order value of the orders placed in the hour, keyed
+            by the store currency. The store currency is always present; an
+            hour with no orders has 0.
           example:
             USD: 1000
     FlowStatistics:
