@@ -33,6 +33,11 @@ Each entry is also published as a scope-tagged [GitHub Release](https://github.c
 
 ## REST API
 
+### [2023-12.24] - 2026-12-17
+
+#### Added
+- `agentConversation` on the `unsubscriptions` of the `list-summary` and `list-history` views of `GET /subscribers/views/{name}`: the opt-outs in a conversation with the AI agent, by keyword or recognized by AI. From the release day, these opt-outs are not counted in `keyword` or `ai`. It is 0 for accounts without the AI agent.
+
 ### [2023-12.23] - 2026-12-02
 
 #### Added

@@ -3327,7 +3327,8 @@ paths:
         `list-summary` returns the list statistics for the range: list size
         at the end of the range, new subscriptions (gross — re-subscribes
         included), subscriber-initiated unsubscriptions by how the opt-out
-        arrived (keyword, ai, optOutLink, dashboard, publicApi, integration)
+        arrived (keyword, ai, agentConversation, optOutLink, dashboard, publicApi,
+        integration)
         and automated cleaning by reason (deactivatedNumber, knownLitigator,
         landline, reassigned). Net growth is not a field — compute
         subscriptions − unsubscriptions − cleaning.
@@ -3440,6 +3441,7 @@ paths:
                             unsubscriptions:
                               keyword: 171
                               ai: 22
+                              agentConversation: 8
                               optOutLink: 39
                               dashboard: 3
                               publicApi: 1
@@ -3463,6 +3465,7 @@ paths:
                               unsubscriptions:
                                 keyword: 24
                                 ai: 3
+                                agentConversation: 1
                                 optOutLink: 6
                                 dashboard: 0
                                 publicApi: 0
@@ -3479,6 +3482,7 @@ paths:
                               unsubscriptions:
                                 keyword: 26
                                 ai: 4
+                                agentConversation: 2
                                 optOutLink: 5
                                 dashboard: 1
                                 publicApi: 0
@@ -7291,6 +7295,7 @@ components:
               required:
                 - keyword
                 - ai
+                - agentConversation
                 - optOutLink
                 - dashboard
                 - publicApi
@@ -7304,6 +7309,10 @@ components:
                   type: integer
                   description: Free-text replies the AI intent classifier recognized as an opt-out.
                   example: 22
+                agentConversation:
+                  type: integer
+                  description: Opt-outs in a conversation with the AI agent, by keyword or recognized by AI. Not counted in `keyword` or `ai`.
+                  example: 8
                 optOutLink:
                   type: integer
                   description: The opt-out link in a message.
